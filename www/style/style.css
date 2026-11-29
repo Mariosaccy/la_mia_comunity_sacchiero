@@ -58,6 +58,7 @@ label {
 }
 
 input[type="text"],
+input[type="password"],
 textarea {
     width: 100%;
     box-sizing: border-box;
@@ -154,4 +155,9 @@ label.foto-plus:hover {
 
 .foto-item:hover button {
     display: block;
+}
+
+/* messaggio di errore di accedi.php e registrati.php (nome già usato, password sbagliata...) */
+.errore {
+    color: #b00020;
 }

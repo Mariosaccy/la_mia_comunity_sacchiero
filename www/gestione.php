@@ -1,4 +1,6 @@
 <?php
+// pagina riservata: controllo_accesso.php avvia la sessione e, se non si è fatto l'accesso, manda ad accedi.php
+require_once "controllo_accesso.php";
 require_once "connessione.php"; // include il file connessione.php per avere accesso alla variabile $pdo, once perché non vogliamo includerlo più volte
 require_once "Post.php";
 
@@ -13,7 +15,7 @@ $posts = leggiPost($pdo);
     <link rel="stylesheet" href="style/style.css">
 </head>
 <body>
-    <?php readfile("menu.html"); ?>
+    <?php include "menu.php"; // la barra di navigazione, cambia se si è fatto l'accesso oppure no ?>
 
     <h1>Gestione dei post</h1>
 

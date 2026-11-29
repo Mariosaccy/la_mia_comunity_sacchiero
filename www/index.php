@@ -1,4 +1,5 @@
 <?php
+session_start(); // avvia la sessione, serve al menu (menu.php) per sapere se l'utente ha fatto l'accesso
 require_once "connessione.php"; // include il file connessione.php per avere accesso alla variabile $pdo, once perché non vogliamo includerlo più volte
 require_once "Post.php"; // include la classe Post e le funzioni per leggere i post (Post.php a sua volta include Foto.php)
 
@@ -15,7 +16,7 @@ $posts = leggiPost($pdo);
     <link rel="stylesheet" href="style/style.css">
 </head>
 <body>
-    <?php readfile("menu.html"); ?>
+    <?php include "menu.php"; // la barra di navigazione, cambia se si è fatto l'accesso oppure no ?>
 
     <h1>La mia community di fotografia</h1>
 
