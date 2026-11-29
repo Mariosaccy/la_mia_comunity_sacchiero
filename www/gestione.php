@@ -1,5 +1,5 @@
 <?php
-require_once "connessione.php";
+require_once "connessione.php"; // include il file connessione.php per avere accesso alla variabile $pdo, once perché non vogliamo includerlo più volte
 require_once "Post.php";
 
 $posts = leggiPost($pdo);

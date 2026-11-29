@@ -40,12 +40,15 @@ FROM php:8.2.12-apache
 #    && pecl install xdebug-3.2.1 \
 #    && docker-php-ext-enable redis xdebug
 
-# Installa l'estensione PDO MySQL per collegare PHP al database.
+# installa l'estensione PDO MySQL per collegare PHP al database
 RUN docker-php-ext-install pdo_mysql
 
 # Use the default production configuration for PHP runtime arguments, see
 # https://github.com/docker-library/docs/tree/master/php#configuration
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+# alza i limiti per il caricamento delle foto, di base sono 2 MB per file e 8 MB per richiesta
+RUN printf "upload_max_filesize=20M\npost_max_size=25M\n" > "$PHP_INI_DIR/conf.d/upload.ini"
 
 # Copy app files from the app directory.
 COPY . /var/www/html

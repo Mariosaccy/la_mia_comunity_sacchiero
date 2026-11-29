@@ -1,5 +1,5 @@
 <?php
-require_once "connessione.php";
+require_once "connessione.php"; // include il file connessione.php per avere accesso alla variabile $pdo, once perché non vogliamo includerlo più volte
 require_once "Post.php";
 
 $posts = leggiPost($pdo);
@@ -27,8 +27,8 @@ $posts = leggiPost($pdo);
         foreach ($posts as $post) {
             echo "<tr>";
             echo "<td>";
-            if ($post->percorsoFoto !== "") {
-                echo "<img src='" . htmlspecialchars($post->percorsoFoto, ENT_QUOTES) . "' alt='" . htmlspecialchars($post->titolo, ENT_QUOTES) . "'>";
+            if ($post->foto !== "") {
+                echo "<img src='" . htmlspecialchars($post->foto, ENT_QUOTES) . "' alt='" . htmlspecialchars($post->titolo, ENT_QUOTES) . "'>";
             }
             echo "<span class='didascalia'>" . htmlspecialchars($post->didascalia) . "</span>";
             echo "</td>";

@@ -86,3 +86,61 @@ button:hover {
 .azioni button {
     margin-top: 0;
 }
+
+.foto-lista {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+label.foto-plus {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 120px;
+    height: 120px;
+    margin-top: 0;
+    box-sizing: border-box;
+    border: 2px dashed #999;
+    border-radius: 10px;
+    font-size: 48px;
+    color: #999;
+    cursor: pointer;
+}
+
+label.foto-plus:hover {
+    border-color: #222;
+    color: #222;
+}
+
+.foto-item {
+    position: relative;
+    width: 120px;
+    height: 120px;
+}
+
+.foto-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+/* il tasto per eliminare la foto si vede solo passandoci sopra */
+.foto-item button {
+    display: none;
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    margin: 0;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    line-height: 1;
+}
+
+.foto-item:hover button {
+    display: block;
+}

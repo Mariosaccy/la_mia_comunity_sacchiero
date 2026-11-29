@@ -1,8 +1,8 @@
 <?php
-require_once "connessione.php";
+require_once "connessione.php"; // include il file connessione.php per avere accesso alla variabile $pdo, once perché non vogliamo includerlo più volte
 require_once "Post.php";
 
-// L'id arriva dal pulsante Modifica (get) o dal form di questa pagina (post).
+// l'id arriva dal pulsante Modifica (get) o dal form di questa pagina (post)
 $id = $_POST["id"] ?? $_GET["id"] ?? "";
 $post = leggiPostDaId($pdo, $id);
 
@@ -11,12 +11,12 @@ if (!$post) {
     exit;
 }
 
-// Esegue il codice quando viene premuto Salva.
+// esegue il codice quando viene premuto Salva
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $post->autore = $_POST["autore"] ?? "";
     $post->titolo = $_POST["titolo"] ?? "";
     $post->testo = $_POST["testo"] ?? "";
-    $post->percorsoFoto = $_POST["percorso_foto"] ?? "";
+    $post->foto = $_POST["percorso_foto"] ?? "";
     $post->didascalia = $_POST["didascalia"] ?? "";
     $post->aggiorna($pdo);
 
@@ -50,7 +50,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <textarea id="testo" name="testo" rows="5" required><?php echo htmlspecialchars($post->testo); ?></textarea>
 
         <label for="percorso_foto">Percorso della foto</label>
-        <input type="text" id="percorso_foto" name="percorso_foto" maxlength="255" value="<?php echo htmlspecialchars($post->percorsoFoto); ?>" required>
+        <input type="text" id="percorso_foto" name="percorso_foto" maxlength="255" value="<?php echo htmlspecialchars($post->foto); ?>">
 
         <label for="didascalia">Didascalia</label>
         <input type="text" id="didascalia" name="didascalia" maxlength="200" value="<?php echo htmlspecialchars($post->didascalia); ?>">

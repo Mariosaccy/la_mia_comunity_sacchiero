@@ -1,8 +1,8 @@
 <?php
-require_once "connessione.php";
+require_once "connessione.php"; // include il file connessione.php per avere accesso alla variabile $pdo, once perché non vogliamo includerlo più volte
 require_once "Post.php";
 
-// L'id arriva dal pulsante Elimina (get) o dalla conferma (post).
+// l'id arriva dal pulsante Elimina (get) o dalla conferma (post)
 $id = $_POST["id"] ?? $_GET["id"] ?? "";
 $post = leggiPostDaId($pdo, $id);
 
@@ -11,7 +11,7 @@ if (!$post) {
     exit;
 }
 
-// Il post viene eliminato solo dopo la conferma.
+// il post viene eliminato solo dopo la conferma
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $post->elimina($pdo);
 
