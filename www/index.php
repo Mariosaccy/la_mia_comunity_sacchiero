@@ -1,7 +1,9 @@
 <?php
 require_once "connessione.php"; // include il file connessione.php per avere accesso alla variabile $pdo, once perché non vogliamo includerlo più volte
-require_once "Post.php";
+require_once "Post.php"; // include la classe Post e le funzioni per leggere i post (Post.php a sua volta include Foto.php)
 
+// leggiPost è in Post.php, $pdo arriva da connessione.php
+// $posts è un array di oggetti Post, ognuno ha in $listaFoto tutte le sue foto
 $posts = leggiPost($pdo);
 ?>
 <!DOCTYPE html>
@@ -27,10 +29,15 @@ $posts = leggiPost($pdo);
         foreach ($posts as $post) {
             echo "<tr>";
             echo "<td>";
-            if ($post->foto !== "") {
-                echo "<img src='" . htmlspecialchars($post->foto, ENT_QUOTES) . "' alt='" . htmlspecialchars($post->titolo, ENT_QUOTES) . "'>";
+            // $post->listaFoto è l'array di oggetti Foto riempito da creaPost (in Post.php)
+            // se il post non ha foto l'array è vuoto e il foreach non fa niente
+            foreach ($post->listaFoto as $foto) { // per ogni foto del post
+                // $foto->percorso è il percorso salvato nel database, per esempio img/6b0c4a1f746ce_mare.jpg
+                // htmlspecialchars con ENT_QUOTES trasforma anche gli apici in testo, così non chiudono per sbaglio src='...'
+                echo "<img src='" . htmlspecialchars($foto->percorso, ENT_QUOTES) . "' alt='" . htmlspecialchars($post->titolo, ENT_QUOTES) . "'>";
+                // ogni foto ha la sua didascalia, scritta subito sotto la foto
+                echo "<span class='didascalia'>" . htmlspecialchars($foto->didascalia) . "</span>";
             }
-            echo "<span class='didascalia'>" . htmlspecialchars($post->didascalia) . "</span>";
             echo "</td>";
             echo "<td>" . htmlspecialchars($post->titolo) . "</td>";
             echo "<td>" . htmlspecialchars($post->autore) . "</td>";

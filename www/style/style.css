@@ -34,6 +34,7 @@ td {
     vertical-align: top;
 }
 
+/* le foto di un post nella home, una sotto l'altra, ognuna con la sua didascalia sotto */
 td img {
     display: block;
     width: 120px;
@@ -46,6 +47,7 @@ td img {
 .didascalia {
     display: block;
     margin-top: 4px;
+    margin-bottom: 8px; /* spazio prima della foto successiva */
     font-size: 13px;
     color: #666;
 }
@@ -92,6 +94,7 @@ button:hover {
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 6px;
+    align-items: flex-start; /* così il + resta alto 120px e non si allunga come le foto con la didascalia */
 }
 
 label.foto-plus {
@@ -114,17 +117,25 @@ label.foto-plus:hover {
     color: #222;
 }
 
+/* una miniatura nel form: la foto e sotto il campo della didascalia */
 .foto-item {
     position: relative;
     width: 120px;
-    height: 120px;
 }
 
 .foto-item img {
+    display: block;
     width: 100%;
-    height: 100%;
+    height: 120px;
     object-fit: cover;
     border-radius: 10px;
+}
+
+/* il campo della didascalia sotto la miniatura, più piccolo degli altri campi */
+.foto-item input[type="text"] {
+    margin-top: 4px;
+    padding: 4px;
+    font-size: 13px;
 }
 
 /* il tasto per eliminare la foto si vede solo passandoci sopra */

@@ -4,14 +4,14 @@ require_once "Post.php";
 
 // l'id arriva dal pulsante Elimina (get) o dalla conferma (post)
 $id = $_POST["id"] ?? $_GET["id"] ?? "";
-$post = leggiPostDaId($pdo, $id);
+$post = leggiPostDaId($pdo, $id); // legge il post dal database, se l'id non esiste torna null
 
-if (!$post) {
+if (!$post) { // se l'id non esiste, torna a gestione.php
     header("Location: gestione.php");
     exit;
 }
 
-// il post viene eliminato solo dopo la conferma
+// esegue il codice quando viene premuto Sì, elimina
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $post->elimina($pdo);
 

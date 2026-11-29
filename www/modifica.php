@@ -16,9 +16,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $post->autore = $_POST["autore"] ?? "";
     $post->titolo = $_POST["titolo"] ?? "";
     $post->testo = $_POST["testo"] ?? "";
-    $post->foto = $_POST["percorso_foto"] ?? "";
-    $post->didascalia = $_POST["didascalia"] ?? "";
-    $post->aggiorna($pdo);
+    $post->aggiorna($pdo); // salva autore, titolo e testo (metodo di Post, in Post.php)
+
+    // $_POST["didascalia_foto"] contiene le didascalie delle foto già salvate che non sono state tolte con la X
+    // arrivano dai campi con name="didascalia_foto[id della foto]" che ci sono nel form qui sotto
+    // se sono state tolte tutte non arriva niente, quindi ?? array() lo fa diventare un array vuoto
+    $post->aggiornaFoto($pdo, $_POST["didascalia_foto"] ?? array());
+
+    // salva le foto nuove scelte con il + e le loro didascalie, come in inserisci.php
+    $post->caricaPiuFoto($pdo, $_FILES["foto_in"] ?? null, $_POST["didascalia_nuova"] ?? array());
 
     header("Location: index.php");
     exit;
@@ -31,13 +37,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Modifica un post</title>
     <link rel="stylesheet" href="style/style.css">
+    <script src="script/foto.js" defer></script> <!-- script per aggiungere le didascalie alle foto nuove e per il + -->
 </head>
 <body>
     <?php readfile("menu.html"); ?>
 
     <h1>Modifica un post</h1>
 
-    <form method="post" action="modifica.php">
+    <!-- enctype="multipart/form-data" serve per inviare le foto nuove, altrimenti non arrivano in $_FILES -->
+    <form method="post" action="modifica.php" enctype="multipart/form-data">
         <input type="hidden" name="id" value="<?php echo $post->id; ?>">
 
         <label for="autore">Autore</label>
@@ -49,11 +57,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <label for="testo">Testo</label>
         <textarea id="testo" name="testo" rows="5" required><?php echo htmlspecialchars($post->testo); ?></textarea>
 
-        <label for="percorso_foto">Percorso della foto</label>
-        <input type="text" id="percorso_foto" name="percorso_foto" maxlength="255" value="<?php echo htmlspecialchars($post->foto); ?>">
-
-        <label for="didascalia">Didascalia</label>
-        <input type="text" id="didascalia" name="didascalia" maxlength="200" value="<?php echo htmlspecialchars($post->didascalia); ?>">
+        <!-- stessa interfaccia di inserisci.php: prima le foto già salvate, poi quelle nuove, poi il + -->
+        <label>Foto (facoltative)</label>
+        <div class="foto-lista" id="fotoLista">
+            <?php
+            // $post->listaFoto è l'array di oggetti Foto del post, riempito da creaPost (in Post.php)
+            foreach ($post->listaFoto as $foto) { // per ogni foto già salvata
+                echo "<div class='foto-item'>";
+                echo "<img src='" . htmlspecialchars($foto->percorso, ENT_QUOTES) . "' alt=''>";
+                // la X toglie dalla pagina il div della foto (this è il pulsante, parentElement è il div che lo contiene)
+                // insieme al div sparisce anche il campo della didascalia, così l'id non viene inviato e la foto verrà eliminata
+                echo "<button type='button' onclick='this.parentElement.remove()'>×</button>";
+                // campo con la didascalia della foto, l'id della foto è scritto tra le [] del name
+                // così in PHP $_POST["didascalia_foto"] diventa per esempio [20 => "il mare", 21 => "la montagna"]
+                echo "<input type='text' name='didascalia_foto[" . $foto->id . "]' maxlength='200' placeholder='Didascalia' value='" . htmlspecialchars($foto->didascalia, ENT_QUOTES) . "'>";
+                echo "</div>";
+            }
+            ?>
+            <label class="foto-plus" for="foto_in">+</label>
+        </div>
+        <!-- le foto nuove, come in inserisci.php: name="foto_in[]" perché possono essere più di una -->
+        <input type="file" id="foto_in" name="foto_in[]" accept="image/*" multiple hidden>
 
         <button type="submit">Salva</button>
     </form>

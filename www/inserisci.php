@@ -3,22 +3,25 @@ require_once "connessione.php"; // include il file connessione.php per avere acc
 require_once "Post.php";
 
 // esegue il codice quando viene inviato il form
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $post = new Post(
-        null,
-        $_POST["autore"] ?? "",
+if ($_SERVER["REQUEST_METHOD"] === "POST") { // se il metodo della richiesta è POST, significa che il form è stato inviato
+    $post = new Post( // crea un nuovo oggetto Post con i dati del form, se non ci sono dati usa valori di default
+        null, // l'id è null perché non esiste ancora, verrà assegnato dal database
+        $_POST["autore"] ?? "", // l'operatore ?? serve per usare un valore di default se la chiave non esiste in $_POST
         $_POST["titolo"] ?? "",
         $_POST["testo"] ?? "",
-        null,
-        "",
-        $_POST["didascalia"] ?? ""
+        null // la data viene assegnata dal database, quindi non serve passarla al costruttore
     );
     // prima si salva il post, così ha un id a cui collegare le foto
-    $post->inserisci($pdo);
-    // le foto caricate non arrivano in $_POST ma in $_FILES
-    $post->caricaPiuFoto($pdo, $_FILES["foto_in"] ?? null);
+    $post->inserisci($pdo); // $pdo è la connessione al database, viene passata al metodo inserisci per eseguire la query
 
-    header("Location: index.php");
+    // le foto caricate non arrivano in $_POST ma in $_FILES
+    // $_FILES è un array associativo, che viene creato automaticamente da PHP quando si invia un form con enctype="multipart/form-data"
+    // $_FILES["foto_in"] fa riferimento all'input di tipo file con name="foto_in[]", che contiene tutte le foto caricate
+    // $_POST["didascalia_nuova"] contiene le didascalie scritte sotto ogni foto (i campi li crea script/foto.js)
+    // se non ci sono foto non arriva niente, quindi ?? array() lo fa diventare un array vuoto
+    $post->caricaPiuFoto($pdo, $_FILES["foto_in"] ?? null, $_POST["didascalia_nuova"] ?? array()); // $_FILES["foto_in"] contiene le foto caricate, se non ci sono foto viene passato null
+
+    header("Location: index.php"); // dopo aver salvato il post e le foto, reindirizza l'utente alla pagina principale
     exit;
 }
 ?>
@@ -35,7 +38,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <h1>Inserisci un post</h1>
 
-    <form method="post" action="inserisci.php" enctype="multipart/form-data">
+    <form method="post" action="inserisci.php" enctype="multipart/form-data"> <!-- enctype="multipart/form-data" serve per inviare file, altrimenti non arrivano in $_FILES -->
         <label for="autore">Autore</label>
         <input type="text" id="autore" name="autore" maxlength="50" required>
 
@@ -50,10 +53,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <div class="foto-lista" id="fotoLista">
             <label class="foto-plus" for="foto_in">+</label>
         </div>
-        <input type="file" id="foto_in" name="foto_in[]" accept="image/*" multiple hidden>
-
-        <label for="didascalia">Didascalia</label>
-        <input type="text" id="didascalia" name="didascalia" maxlength="200">
+        <!-- $_FILES["foto_in"] è un array di file, quindi il name deve essere foto_in[] -->
+        <input type="file" id="foto_in" name="foto_in[]" accept="image/*" multiple hidden> <!-- multiple serve per selezionare più foto, hidden serve per nascondere l'input perché lo apriamo con il + --> 
 
         <button type="submit">Invia</button>
     </form>
@@ -62,61 +63,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <button type="submit">Elimina o modifica elementi</button>
     </form>
 
-    <!-- la parte di JavaScript: serve per vedere le foto prima di inviare il form, PHP lavora solo dopo l'invio -->
-    <script>
-        // l'input che contiene le foto scelte
-        const input = document.getElementById("foto_in");
-
-        // il contenitore delle miniature e del +
-        const lista = document.getElementById("fotoLista");
-
-        // il + che serve per aprire la finestra di selezione delle foto
-        const plus = lista.querySelector(".foto-plus");
-
-        // contiene tutte le foto scelte, perché l'input da solo ricorda solo l'ultima selezione
-        // il tipo DataTransfer serve per simulare un input di tipo file, così possiamo aggiungere e rimuovere foto
-        const fotoScelte = new DataTransfer();
-
-        // quando si scelgono delle foto con il + vengono aggiunte a quelle già scelte
-        // addEventListener("change") viene eseguito quando si selezionano le foto nella finestra di dialogo
-        // change serve perché l'evento click sul + non funziona se si selezionano le stesse foto di prima
-        input.addEventListener("change", function () {
-            for (const file of input.files) { // per ogni foto scelta
-                fotoScelte.items.add(file);
-            }
-            mostraFoto(); // ridisegna le miniature a sinistra del +
-        });
-
-        // ridisegna le miniature a sinistra del +
-        function mostraFoto() {
-            input.files = fotoScelte.files; // prende le foto scelte e le mette nell'input
-
-            // toglie le miniature vecchie (il + resta)
-            for (const vecchia of lista.querySelectorAll(".foto-item")) {
-                vecchia.remove();
-            }
-
-            // aggiunge le miniature delle foto scelte
-            for (let i = 0; i < fotoScelte.files.length; i++) { // per ogni foto scelta
-                const riquadro = document.createElement("div"); // crea un div che contiene la foto e il pulsante di eliminazione
-                riquadro.className = "foto-item"; // gli assegna la classe foto-item così il CSS lo mette in riga con le altre miniature
-
-                const img = document.createElement("img"); // crea un elemento img per la miniatura
-                img.src = URL.createObjectURL(fotoScelte.files[i]); // assegna la foto scelta come sorgente dell'immagine
-
-                
-                const elimina = document.createElement("button"); // crea un pulsante per eliminare la foto
-                elimina.type = "button"; // assegna type="button" così il click non invia il form
-                elimina.textContent = "×"; // assegna la croce come testo del pulsante
-                elimina.addEventListener("click", function () { // se si clicca sul pulsante di eliminazione
-                    fotoScelte.items.remove(i); // rimuove la foto dall'array delle foto scelte
-                    mostraFoto(); // ridisegna le miniature a sinistra del +
-                });
-
-                riquadro.append(img, elimina); // aggiunge l'immagine e il pulsante di eliminazione al div
-                lista.insertBefore(riquadro, plus); // aggiunge il div prima del + così le miniature stanno a sinistra del +
-            }
-        }
-    </script>
+    <!-- il JavaScript per scegliere le foto è nel file script/foto.js, lo usa anche modifica.php -->
+    <!-- va messo in fondo, dopo il form, perché deve trovare l'input foto_in e il div fotoLista già creati -->
+    <script src="script/foto.js"></script>
 </body>
 </html>

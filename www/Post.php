@@ -1,6 +1,8 @@
 <?php
-// un post della community con la sua foto
-// la foto viene salvata nella cartella img e nel database viene salvato il percorso relativo alla cartella img
+require_once "Foto.php"; // include il file Foto.php per avere accesso alla classe Foto, once perché non vogliamo includerlo più volte
+
+// un post della community, corrisponde a una riga della tabella post
+// le sue foto (con percorso e didascalia) sono oggetti della classe Foto, salvati in $listaFoto
 class Post
 {
     public $id;
@@ -8,160 +10,165 @@ class Post
     public $titolo;
     public $testo;
     public $data;
-    public $foto;
-    public $didascalia;
 
-    function __construct($id, $autore, $titolo, $testo, $data, $foto, $didascalia)
+    // tutte le foto del post, è un array di oggetti Foto (la classe è in Foto.php)
+    // parte vuoto e viene riempito da creaPost (in fondo a questo file) quando il post viene letto dal database
+    public $listaFoto = array();
+
+    // in PHP una classe può avere un solo __construct (non si possono avere due metodi con lo stesso nome)
+    // per avere "due costruttori" si dà un valore di default all'ultimo parametro: $listaFoto = array()
+    // così si può chiamare in due modi:
+    //   new Post($id, $autore, $titolo, $testo, $data)             → $listaFoto diventa un array vuoto (usato da inserisci.php)
+    //   new Post($id, $autore, $titolo, $testo, $data, $listaFoto) → il post riceve già le sue foto (usato da creaPost)
+    function __construct($id, $autore, $titolo, $testo, $data, $listaFoto = array())
     {
         $this->id = $id;
         $this->autore = $autore;
         $this->titolo = $titolo;
         $this->testo = $testo;
         $this->data = $data;
-        $this->foto = $foto;
-        $this->didascalia = $didascalia;
+        $this->listaFoto = $listaFoto;
     }
 
-    // salva un nuovo post e la sua foto
+    // salva un nuovo post, le foto vengono salvate dopo con caricaPiuFoto
     function inserisci($pdo)
     {
         $sql = "INSERT INTO post (nome_autore, titolo, testo_post) VALUES (?, ?, ?)";
-        $query = $pdo->prepare($sql);
-        $query->execute(
+        $query = $pdo->prepare($sql); // prepara la query con i parametri
+
+        $query->execute( // esegue la query con i valori dei parametri
             [$this->autore, $this->titolo, $this->testo]
         );
 
-        // serve l'id del post appena creato per collegargli la foto
+        // serve l'id del post appena creato per collegargli le foto
         $this->id = $pdo->lastInsertId(); // legge l'id dell'ultimo post inserito
-        $this->inserisciFoto($pdo);
     }
 
-    // salva le modifiche del post e sostituisce la sua foto
+    // salva le modifiche del post (autore, titolo, testo)
+    // le foto già salvate e quelle nuove vengono gestite da aggiornaFoto e caricaPiuFoto (qui sotto)
     function aggiorna($pdo)
     {
         $sql = "UPDATE post SET nome_autore = ?, titolo = ?, testo_post = ? WHERE id_post = ?";
         $query = $pdo->prepare($sql);
         $query->execute([$this->autore, $this->titolo, $this->testo, $this->id]);
-
-        $query = $pdo->prepare("DELETE FROM foto WHERE id_post = ?");
-        $query->execute([$this->id]);
-        $this->inserisciFoto($pdo);
     }
 
-    // elimina il post, la foto viene cancellata dal database con ON DELETE CASCADE
+    // aggiorna le foto già salvate dopo la pagina di modifica:
+    // quelle rimaste ricevono la nuova didascalia, quelle tolte con la X vengono eliminate
+    // $didascalie arriva da $_POST["didascalia_foto"] in modifica.php: ha come chiave l'id della foto e come valore la didascalia
+    // per esempio [20 => "il mare", 21 => "la montagna"]
+    // una foto tolta con la X non è più nel form, quindi il suo id non c'è tra le chiavi
+    // $this->listaFoto contiene le foto che il post aveva prima della modifica (riempito da creaPost)
+    function aggiornaFoto($pdo, $didascalie)
+    {
+        foreach ($this->listaFoto as $foto) { // per ogni foto che il post aveva
+            // isset controlla se nell'array esiste la chiave con l'id di questa foto
+            if (isset($didascalie[$foto->id])) { // la foto è rimasta: salva la sua didascalia
+                $foto->didascalia = $didascalie[$foto->id];
+                $foto->aggiornaDidascalia($pdo); // metodo della classe Foto (in Foto.php)
+            } else { // la foto è stata tolta con la X
+                $foto->elimina($pdo); // metodo della classe Foto (in Foto.php): cancella il file e la riga
+            }
+        }
+    }
+
+    // elimina il post e tutte le sue foto
     function elimina($pdo)
     {
-        // elimina la foto dal filesystem se esiste
-        if ($this->foto !== "" && file_exists(__DIR__ . "/" . $this->foto)) {
-            unlink(__DIR__ . "/" . $this->foto);
+        // prima elimina ogni foto, così vengono cancellati anche i file nella cartella img
+        foreach ($this->listaFoto as $foto) {
+            $foto->elimina($pdo); // metodo della classe Foto (in Foto.php)
         }
+
         $query = $pdo->prepare("DELETE FROM post WHERE id_post = ?");
         $query->execute([$this->id]);
     }
 
-    // sposta la foto caricata dal form nella cartella img e ne salva il percorso in $this->foto
-    // $file è l'elemento di $_FILES, se non è stata caricata nessuna foto non fa niente
-    function caricaFoto($file)
-    {
-        if (!$file || $file["error"] !== UPLOAD_ERR_OK) {
-            return;
-        }
-
-        // sono accettate solo immagini, così non si possono caricare file .php da eseguire sul server
-        $estensione = strtolower(pathinfo($file["name"], PATHINFO_EXTENSION));
-        if (!in_array($estensione, ["jpg", "jpeg", "png", "gif", "webp"])) {
-            return;
-        }
-
-        // il nome è generato con uniqid, così due foto con lo stesso nome non si sovrascrivono
-        $percorsoDestinazione = "img/" . uniqid() . "." . $estensione;
-        if (move_uploaded_file($file["tmp_name"], __DIR__ . "/" . $percorsoDestinazione)) {
-            $this->foto = $percorsoDestinazione;
-        }
-    }
-
-    // salva tutte le foto scelte nel form, ognuna nella cartella img e nella tabella foto
+    // salva tutte le foto scelte nel form, ognuna è un oggetto Foto collegato a questo post
     // con name="foto_in[]" PHP mette ogni dato in un array: $files["name"][0], $files["name"][1], ...
-    function caricaPiuFoto($pdo, $files)
+    // $didascalie arriva da $_POST["didascalia_nuova"]: le didascalie delle foto nuove, nello stesso ordine delle foto
+    // quindi la didascalia della foto $i è $didascalie[$i]
+    function caricaPiuFoto($pdo, $files, $didascalie)
     {
-        if (!$files) {
+        if (!$files) { // se non ci sono foto caricate, esce subito
             return;
         }
 
-        for ($i = 0; $i < count($files["name"]); $i++) {
-            // ricostruisce i dati di una sola foto, come li vuole caricaFoto
+        for ($i = 0; $i < count($files["name"]); $i++) { // per ogni foto caricata
+            // ricostruisce i dati di una sola foto, come li vuole il metodo carica di Foto
             $file = [
-                "name" => $files["name"][$i],
-                "tmp_name" => $files["tmp_name"][$i],
-                "error" => $files["error"][$i]
+                "name" => $files["name"][$i], // nome file
+                "tmp_name" => $files["tmp_name"][$i], // nome file temporaneo, serve per spostare il file nella cartella img
+                "error" => $files["error"][$i] // codice di errore, serve per controllare se il file è stato caricato correttamente
             ];
 
-            $this->foto = "";
-            $this->caricaFoto($file);
-            $this->inserisciFoto($pdo);
-        }
-    }
+            // ?? "" serve se per qualche motivo la didascalia di questa foto non è arrivata
+            $didascalia = $didascalie[$i] ?? "";
 
-    // salva nel database il percorso della foto, la foto è facoltativa
-    function inserisciFoto($pdo)
-    {
-        if ($this->foto !== "") {
-            $sql = "INSERT INTO foto (id_post, percorso_file, didascalia) VALUES (?, ?, ?)";
-            $query = $pdo->prepare($sql);
-            $query->execute([$this->id, $this->foto, $this->didascalia]);
+            // crea un oggetto Foto con id null perché non esiste ancora,
+            // id_post è l'id del post appena creato, percorso_file è vuoto perché verrà salvato dopo il caricamento,
+            // didascalia è quella scritta sotto questa foto
+            $foto = new Foto(null, $this->id, "", $didascalia);
+            if ($foto->carica($file)) { // carica la foto nella cartella img e salva il percorso nel database, ritorna true se tutto ok
+                $foto->inserisci($pdo);
+            }
         }
     }
 }
 
-// crea un oggetto Post da una riga della tabella post, leggendo anche la sua foto
+// le tre funzioni qui sotto servono a LEGGERE i post dal database:
+// leggiPost e leggiPostDaId fanno la query sulla tabella post,
+// poi passano ogni riga trovata a creaPost, che la trasforma in un oggetto Post con le sue foto
+
+// crea un oggetto Post da una riga della tabella post, leggendo anche le sue foto
+// $pdo arriva da connessione.php, $riga è una riga della tabella post letta da leggiPost o leggiPostDaId (qui sotto)
 function creaPost($pdo, $riga)
 {
-    $query = $pdo->prepare("SELECT percorso_file, didascalia FROM foto WHERE id_post = ?");
-    $query->execute([$riga->id_post]);
-    $foto = $query->fetch(PDO::FETCH_OBJ);
+    // leggiFotoDelPost è definita in Foto.php (incluso in cima a questo file con require_once)
+    // restituisce un array di oggetti Foto, vuoto se il post non ha foto
+    $listaFoto = leggiFotoDelPost($pdo, $riga->id_post);
 
-    $percorsoFoto = "";
-    $didascalia = "";
-    if ($foto) {
-        $percorsoFoto = $foto->percorso_file;
-        $didascalia = $foto->didascalia ?? "";
-    }
-
-    return new Post(
+    // crea l'oggetto Post con i dati della riga, i nomi dopo -> sono le colonne della tabella post
+    $post = new Post(
         $riga->id_post,
         $riga->nome_autore,
         $riga->titolo,
         $riga->testo_post,
         $riga->data_pubblicazione,
-        $percorsoFoto,
-        $didascalia
+        $listaFoto
     );
+    
+    return $post;
 }
 
-// restituisce tutti i post, dal più recente
+// restituisce tutti i post come array di oggetti Post, dal più recente
+// viene usata da index.php (la home) e da gestione.php
 function leggiPost($pdo)
 {
+    // query senza ? perché non ci sono dati che arrivano dall'utente, quindi basta query() invece di prepare()
+    // ORDER BY id_post DESC mette prima i post con l'id più alto, cioè i più recenti
     $query = $pdo->query("SELECT * FROM post ORDER BY id_post DESC");
     $righe = $query->fetchAll(PDO::FETCH_OBJ); // legge tutte le righe della tabella post in un array di oggetti
-    // PDO::FETCH_OBJ
 
-    $posts = array();
-    foreach ($righe as $riga) {
-        $posts[] = creaPost($pdo, $riga);
+    $posts = array(); // array vuoto in cui mettere i post
+    foreach ($righe as $riga) { // per ogni riga della tabella post
+        $posts[] = creaPost($pdo, $riga); // la trasforma in un oggetto Post (con le sue foto) e la aggiunge in fondo all'array
     }
     return $posts;
 }
 
-// restituisce un solo post, oppure null se non esiste
+// restituisce un solo post cercandolo per id, oppure null se non esiste
+// viene usata da modifica.php ed elimina.php, che ricevono l'id dal pulsante premuto in gestione.php
 function leggiPostDaId($pdo, $id)
 {
+    // qui serve prepare() perché l'id arriva dall'utente (dall'indirizzo della pagina o dal form)
     $query = $pdo->prepare("SELECT * FROM post WHERE id_post = ?");
-    $query->execute([$id]);
-    $riga = $query->fetch(PDO::FETCH_OBJ);
+    $query->execute([$id]); // esegue la query con l'id al posto del ?
+    $riga = $query->fetch(PDO::FETCH_OBJ); // fetch legge una sola riga, se non la trova restituisce false
 
-    if (!$riga) {
+    if (!$riga) { // se il post non esiste
         return null;
     }
-    return creaPost($pdo, $riga);
+    return creaPost($pdo, $riga); // trasforma la riga in un oggetto Post
 }
 ?>
