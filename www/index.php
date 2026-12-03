@@ -3,6 +3,7 @@ session_start(); // avvia la sessione, serve al menu (menu.php) per sapere se l'
 require_once "connessione.php"; // include il file connessione.php per avere accesso alla variabile $pdo, once perché non vogliamo includerlo più volte
 require_once "Post.php"; // include la classe Post e le funzioni per leggere i post (Post.php a sua volta include Foto.php)
 
+// la home mostra i post di tutti gli utenti, anche a chi non ha fatto l'accesso
 // leggiPost è in Post.php, $pdo arriva da connessione.php
 // $posts è un array di oggetti Post, ognuno ha in $listaFoto tutte le sue foto
 $posts = leggiPost($pdo);
@@ -41,7 +42,7 @@ $posts = leggiPost($pdo);
             }
             echo "</td>";
             echo "<td>" . htmlspecialchars($post->titolo) . "</td>";
-            echo "<td>" . htmlspecialchars($post->autore) . "</td>";
+            echo "<td>" . htmlspecialchars($post->autore) . "</td>"; // il nome dell'utente che ha creato il post, letto dalla tabella utenti con la JOIN (in Post.php)
             echo "<td class='testo'>" . htmlspecialchars($post->testo) . "</td>";
             echo "<td>" . htmlspecialchars($post->data) . "</td>";
             echo "</tr>";

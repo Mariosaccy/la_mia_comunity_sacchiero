@@ -8,7 +8,10 @@ require_once "Post.php";
 $id = $_POST["id"] ?? $_GET["id"] ?? "";
 $post = leggiPostDaId($pdo, $id); // legge il post dal database, se l'id non esiste torna null
 
-if (!$post) { // se l'id non esiste, torna a gestione.php
+// se l'id non esiste, oppure il post non è dell'utente che ha fatto l'accesso, torna a gestione.php
+// il controllo serve perché l'id si può scrivere a mano nell'indirizzo (elimina.php?id=5)
+// appartieneA è un metodo di Post (in Post.php)
+if (!$post || !$post->appartieneA($_SESSION["id_utente"])) {
     header("Location: gestione.php");
     exit;
 }

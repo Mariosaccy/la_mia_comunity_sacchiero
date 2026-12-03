@@ -6,10 +6,13 @@ require_once "Post.php";
 
 // esegue il codice quando viene inviato il form
 if ($_SERVER["REQUEST_METHOD"] === "POST") { // se il metodo della richiesta è POST, significa che il form è stato inviato
-    $post = new Post( // crea un nuovo oggetto Post con i dati del form, se non ci sono dati usa valori di default
+    // crea un nuovo oggetto Post: l'autore arriva dalla sessione, titolo e testo dal form (se mancano si usano valori di default)
+    // nel form non c'è più il campo autore: il post viene collegato in automatico all'utente che ha fatto l'accesso
+    $post = new Post(
         null, // l'id è null perché non esiste ancora, verrà assegnato dal database
-        $_POST["autore"] ?? "", // l'operatore ?? serve per usare un valore di default se la chiave non esiste in $_POST
-        $_POST["titolo"] ?? "",
+        $_SESSION["id_utente"], // l'autore è l'utente che ha fatto l'accesso, il suo id è salvato nella sessione da accedi.php (controllo_accesso.php garantisce che c'è)
+        $_SESSION["username"] ?? "", // il nome utente, salvato anche lui nella sessione da accedi.php: nel database non si salva (si salva solo l'id), lo vuole il costruttore
+        $_POST["titolo"] ?? "", // l'operatore ?? serve per usare un valore di default se la chiave non esiste in $_POST
         $_POST["testo"] ?? "",
         null // la data viene assegnata dal database, quindi non serve passarla al costruttore
     );
@@ -41,8 +44,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") { // se il metodo della richiesta è 
     <h1>Inserisci un post</h1>
 
     <form method="post" action="inserisci.php" enctype="multipart/form-data"> <!-- enctype="multipart/form-data" serve per inviare file, altrimenti non arrivano in $_FILES -->
-        <label for="autore">Autore</label>
-        <input type="text" id="autore" name="autore" maxlength="50" required>
 
         <label for="titolo">Titolo</label>
         <input type="text" id="titolo" name="titolo" maxlength="150" required>

@@ -4,7 +4,9 @@ require_once "controllo_accesso.php";
 require_once "connessione.php"; // include il file connessione.php per avere accesso alla variabile $pdo, once perché non vogliamo includerlo più volte
 require_once "Post.php";
 
-$posts = leggiPost($pdo);
+// in questa pagina si vedono solo i post dell'utente che ha fatto l'accesso, così può modificare o eliminare solo i suoi
+// i post di tutti si vedono invece nella home (index.php)
+$posts = leggiPostDaUtente($pdo, $_SESSION["id_utente"]); // leggiPostDaUtente è in Post.php, $pdo arriva da connessione.php
 ?>
 <!DOCTYPE html>
 <html lang="it">

@@ -8,17 +8,21 @@ require_once "Post.php";
 $id = $_POST["id"] ?? $_GET["id"] ?? "";
 $post = leggiPostDaId($pdo, $id);
 
-if (!$post) {
+// se il post non esiste, oppure non è dell'utente che ha fatto l'accesso, torna a gestione.php
+// il controllo serve anche se gestione.php mostra solo i propri post:
+// l'id si può scrivere a mano nell'indirizzo (modifica.php?id=5) e così si potrebbe modificare il post di un altro
+// appartieneA è un metodo di Post (in Post.php)
+if (!$post || !$post->appartieneA($_SESSION["id_utente"])) {
     header("Location: gestione.php");
     exit;
 }
 
 // esegue il codice quando viene premuto Salva
+// si modificano solo titolo, testo e foto: l'autore non si cambia, il post resta di chi lo ha creato
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $post->autore = $_POST["autore"] ?? "";
     $post->titolo = $_POST["titolo"] ?? "";
     $post->testo = $_POST["testo"] ?? "";
-    $post->aggiorna($pdo); // salva autore, titolo e testo (metodo di Post, in Post.php)
+    $post->aggiorna($pdo); // salva titolo e testo (metodo di Post, in Post.php)
 
     // $_POST["didascalia_foto"] contiene le didascalie delle foto già salvate che non sono state tolte con la X
     // arrivano dai campi con name="didascalia_foto[id della foto]" che ci sono nel form qui sotto
@@ -49,9 +53,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <!-- enctype="multipart/form-data" serve per inviare le foto nuove, altrimenti non arrivano in $_FILES -->
     <form method="post" action="modifica.php" enctype="multipart/form-data">
         <input type="hidden" name="id" value="<?php echo $post->id; ?>">
-
-        <label for="autore">Autore</label>
-        <input type="text" id="autore" name="autore" maxlength="50" value="<?php echo htmlspecialchars($post->autore); ?>" required>
 
         <label for="titolo">Titolo</label>
         <input type="text" id="titolo" name="titolo" maxlength="150" value="<?php echo htmlspecialchars($post->titolo); ?>" required>
